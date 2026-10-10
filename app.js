@@ -260,8 +260,10 @@ function setupModal() {
 }
 
 // ========================================================
-// SOUNDBOARD
+// SOUNDBOARD (AUTHENTIC REAL ANIMAL VOICES)
 // ========================================================
+let activeRealAudio = null;
+
 function setupSoundboard() {
   const statusEl = document.getElementById('sound-player-status');
   const btns = document.querySelectorAll('.soundboard-btn');
@@ -269,14 +271,51 @@ function setupSoundboard() {
   btns.forEach(btn => {
     btn.addEventListener('click', () => {
       const name = btn.getAttribute('data-sb-name');
-      const speech = btn.getAttribute('data-sb-speech');
-      const freq = parseFloat(btn.getAttribute('data-sb-freq')) || 400;
+      const audioSrc = btn.getAttribute('data-audio-src');
 
-      playTone(freq, 'triangle', 0.4);
-      speakVoice(speech);
+      // Stop any previously playing real audio
+      if (activeRealAudio) {
+        activeRealAudio.pause();
+        activeRealAudio.currentTime = 0;
+        activeRealAudio = null;
+      }
 
-      if (statusEl) {
-        statusEl.innerHTML = `🎶 Now Playing: <strong>${name}</strong> — "${speech}"`;
+      // Remove .playing class from all buttons
+      btns.forEach(b => b.classList.remove('playing'));
+
+      if (audioSrc) {
+        btn.classList.add('playing');
+        if (statusEl) {
+          statusEl.innerHTML = `🔊 Playing Real Wild Voice: <strong>${name}</strong>! 🐾`;
+        }
+
+        const audio = new Audio(audioSrc);
+        activeRealAudio = audio;
+
+        audio.play().then(() => {
+          // Audio started playing
+        }).catch(err => {
+          console.warn('Audio play error:', err);
+          btn.classList.remove('playing');
+          // If browser audio blocked, gentle chime fallback
+          playTone(350, 'triangle', 0.4);
+        });
+
+        audio.onended = () => {
+          btn.classList.remove('playing');
+          if (statusEl) {
+            statusEl.innerHTML = `✅ Finished listening to <strong>${name}</strong>! Click another animal! 🌟`;
+          }
+          activeRealAudio = null;
+        };
+
+        audio.onerror = () => {
+          btn.classList.remove('playing');
+          if (statusEl) {
+            statusEl.innerHTML = `💡 Click another animal to hear its call!`;
+          }
+          activeRealAudio = null;
+        };
       }
     });
   });
